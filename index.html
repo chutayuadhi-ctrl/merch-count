@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>นับสต๊อก Merchandise</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 -apple-system, "Sukhumvit Set", "Noto Sans Thai", sans-serif; background: #f4f2ec; color: #16213a; }
+  header { position: sticky; top: 0; z-index: 2; background: #12284b; color: #fff; padding: 8px 12px; display: flex; gap: 8px; align-items: center; }
+  header b { flex: 1; }
+  main { max-width: 480px; margin: 0 auto; padding: 8px 12px 24px; }
+  [hidden] { display: none !important; }
+  button, .btn { font: inherit; border: 1px solid #12284b; background: #fff; color: #12284b; border-radius: 10px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
+  button.primary { background: #12284b; color: #fff; }
+  button:disabled { opacity: .35; }
+  header button { background: transparent; color: #fff; border-color: #fff8; padding: 6px 10px; min-height: 36px; font-size: 14px; }
+  .big { display: block; width: 100%; margin: 12px 0; padding: 22px; font-size: 20px; }
+  .wide { display: block; width: 100%; margin-top: 10px; text-align: center; }
+  .note { font-size: 13px; color: #5c6478; }
+  .warn { background: #fff1d6; border: 1px solid #e0a93b; border-radius: 10px; padding: 10px; margin: 8px 0; }
+  /* กล้องเตี้ย: ตัดเฉพาะการแสดงผลให้เหลือแถบกลาง (กรอบสแกนอยู่กลางภาพพอดี) */
+  #camBox { height: 150px; overflow: hidden; position: relative; background: #000; border-radius: 12px; }
+  #video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  #aim { position: absolute; inset: 12px 18px 24px; border: 2px solid #fffc; border-radius: 8px; pointer-events: none; }
+  #scanStatus { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 1px 8px; background: #000a; color: #fff; font-size: 11px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  input[type=text], input[type=search], input[type=password] { font: inherit; width: 100%; padding: 12px; border: 1px solid #99a; border-radius: 10px; margin-top: 8px; }
+  ul { list-style: none; padding: 0; margin: 8px 0; }
+  li button { display: flex; gap: 10px; width: 100%; text-align: left; margin-bottom: 6px; align-items: center; border-color: #cfd3de; }
+  li .thumb { width: 48px; height: 48px; }
+  li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .item { display: flex; gap: 8px; align-items: center; margin-top: 8px; height: 64px; }
+  .thumb { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 8px; flex: none; }
+  .noimg { display: flex; align-items: center; justify-content: center; background: #e6e3da; color: #5c6478; font-size: 11px; }
+  .item div { min-width: 0; }
+  #cardName { font-size: 15px; font-weight: 600; margin: 0; line-height: 1.3; max-height: 40px; overflow: hidden; overflow-wrap: anywhere; }
+  #cardCode { margin: 2px 0 0; font-size: 12px; }
+  .boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+  .box { display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 96px; padding: 4px; border-radius: 12px; background: #e6e3da; border: 2px solid transparent; color: inherit; line-height: 1.2; font-size: 14px; }
+  button.box { background: #fff; border-color: #12284b; min-height: 44px; }
+  button.box.open { box-shadow: 0 0 0 3px #7ea2e0; }
+  .box .note { font-size: 11px; }
+  .num { font-size: 44px; font-weight: 700; line-height: 1.1; min-height: 48px; }
+  .num.none, .sizes .num.none { font-size: 14px; line-height: 40px; }
+  .total { grid-column: 1 / -1; text-align: center; font-weight: 700; line-height: 18px; margin-top: -2px; }
+  /* เสื้อ: ตาราง แถว = ไซส์ */
+  .boxes.sizes { display: flex; flex-direction: column; gap: 4px; }
+  .sizes .row { display: grid; gap: 4px; align-items: center; text-align: center; }
+  .sizes .row > small { font-size: 12px; line-height: 16px; }
+  .sizes .row > b { border-radius: 999px; }
+  .sizes .box { height: 46px; min-height: 0; justify-content: center; padding: 0; border-radius: 12px; position: relative; }
+  .sizes .num { font-size: 40px; line-height: 1; min-height: 40px; }
+  .sizes .box .note { position: absolute; bottom: 0; left: 0; right: 0; font-size: 10px; line-height: 11px; }
+  .sizes .total { grid-column: auto; margin: 0; font-size: 20px; }
+  /* การ์ดเสื้อสูงกว่า: ย่อกล้อง/หัวการ์ด และเรียงแป้นเป็น 3 แถว ให้กดบันทึกได้โดยไม่ต้องเลื่อน */
+  body.sizing #camBox { height: 100px; }
+  body.sizing .item, body.sizing .item .thumb { height: 48px; }
+  body.sizing .item .thumb { width: 48px; }
+  body.sizing .boxes { margin: 6px 0; }
+  #pad { grid-template-columns: repeat(4, 1fr); }
+  #pad button:nth-child(n+4) { order: 2; }
+  #pad button:nth-child(n+7) { order: 4; }
+  #pad button:nth-child(12) { order: 1; }
+  #pad button:nth-child(10) { order: 3; }
+  #pad button:nth-child(11) { order: 5; }
+  #pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  #pad button { font-size: 22px; min-height: 44px; padding: 0; }
+  .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 8px; }
+  li div.row { display: flex; gap: 10px; align-items: center; background: #fff; border-radius: 10px; padding: 8px; margin-bottom: 6px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  .stats div { background: #fff; border-radius: 10px; padding: 8px; }
+  .stats b { display: block; font-size: 28px; }
+  h3 { margin: 16px 0 4px; font-size: 16px; }
+  /* ธีมแบบ 3: ขาวสะอาด หัวแดงเข้ม ปุ่ม pill · ลายซากุระเส้นบางวาดเอง (inline SVG) */
+  body { background: #fff; }
+  header { background: #b3201e; border-radius: 0 0 18px 18px; box-shadow: 0 2px 8px #b3201e33; }
+  header button { border-radius: 999px; }
+  button, .btn { border: 1px solid #e3dbd0; color: #2a2320; border-radius: 999px; box-shadow: 0 1px 4px #0000000f; }
+  header button { border-color: #fff9; color: #fff; box-shadow: none; }
+  button.primary { background: #b3201e; border-color: #b3201e; color: #fff; }
+  input[type=text], input[type=search], input[type=password] { border-radius: 999px; border-color: #d9d0c3; padding-left: 18px; }
+  .note { color: #6b625c; }
+  #vBranch { padding-top: 84px; }
+  #vBranch::before, #vBranch::after { content: ""; position: fixed; top: 40px; width: 130px; height: 110px; z-index: -1; pointer-events: none; }
+  #vBranch::before { left: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 110' width='130' height='110'%3E%3Cg fill='none' stroke='%23eda6b8' stroke-width='1' opacity='.75'%3E%3Cg transform='translate%2824 30%29 scale%281.5%29 rotate%2812%29'%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%280%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%2872%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28144%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28216%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28288%29'/%3E%3Ccircle r='2'/%3E%3C/g%3E%3Cg transform='translate%2872 18%29 scale%280.9%29 rotate%2840%29'%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%280%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%2872%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28144%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28216%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28288%29'/%3E%3Ccircle r='2'/%3E%3C/g%3E%3Cg transform='translate%2834 80%29 scale%280.8%29 rotate%280%29'%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%280%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%2872%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28144%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28216%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28288%29'/%3E%3Ccircle r='2'/%3E%3C/g%3E%3Cg transform='translate%28100 50%29 scale%280.55%29 rotate%2825%29'%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%280%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%2872%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28144%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28216%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28288%29'/%3E%3Ccircle r='2'/%3E%3C/g%3E%3Cpath d='M0 8C30 18 44 40 34 66M14 14C36 10 52 16 62 18M78 26C86 36 92 42 96 46'/%3E%3C/g%3E%3C/svg%3E"); }
+  #vBranch::after { right: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 110' width='130' height='110'%3E%3Cg transform='translate%28130 0%29 scale%28-1 1%29'%3E%3Cg fill='none' stroke='%23eda6b8' stroke-width='1' opacity='.75'%3E%3Cg transform='translate%2824 30%29 scale%281.5%29 rotate%2812%29'%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%280%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%2872%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28144%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28216%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28288%29'/%3E%3Ccircle r='2'/%3E%3C/g%3E%3Cg transform='translate%2872 18%29 scale%280.9%29 rotate%2840%29'%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%280%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%2872%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28144%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28216%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28288%29'/%3E%3Ccircle r='2'/%3E%3C/g%3E%3Cg transform='translate%2834 80%29 scale%280.8%29 rotate%280%29'%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%280%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%2872%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28144%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28216%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28288%29'/%3E%3Ccircle r='2'/%3E%3C/g%3E%3Cg transform='translate%28100 50%29 scale%280.55%29 rotate%2825%29'%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%280%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%2872%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28144%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28216%29'/%3E%3Cpath d='M0 -3C-7 -6 -9 -15 -4 -18L0 -15L4 -18C9 -15 7 -6 0 -3Z' transform='rotate%28288%29'/%3E%3Ccircle r='2'/%3E%3C/g%3E%3Cpath d='M0 8C30 18 44 40 34 66M14 14C36 10 52 16 62 18M78 26C86 36 92 42 96 46'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
+  .big { border-radius: 18px; border-color: #eee7dd; box-shadow: 0 2px 10px #0000000f; }
+  #branchList .big:nth-child(even) { background: #f5efe6; }
+  .item { background: #fff; border: 1px solid #eee7dd; border-radius: 14px; box-shadow: 0 1px 6px #0000000d; }
+  .thumb { background: #fff; border-radius: 12px; }
+  .noimg { background: #f5efe6; }
+  .box { background: #f5efe6; border-color: transparent; border-radius: 16px; }
+  button.box { background: #fff; border-color: #b3201e; }
+  button.box.open { box-shadow: 0 0 0 3px #f0a6a4; }
+  .sizes .row > b { background: #f5efe6; }
+  .sizes .row.hit > b { background: #b3201e; color: #fff; }
+  li button, li div.row { border: 1px solid #eee7dd; border-radius: 16px; box-shadow: 0 1px 6px #0000000d; background: #fff; }
+  li:nth-child(even) button, li:nth-child(even) div.row { background: #f5efe6; }
+  /* สถานะ: พื้นอ่อน + แถบสี (ต่างจากปุ่มแดงทึบของธีม) */
+  .stats div { border-radius: 16px; border: 2px solid; }
+  .stats div:nth-child(1) { background: #e6f5ec; border-color: #2e9e62; color: #146c3c; }
+  .stats div:nth-child(2) { background: #ffe4e8; border-color: #e5484d; color: #c11530; }
+  .stats div:nth-child(3) { background: #fff2cc; border-color: #e0a100; color: #8a5a00; }
+  ul[data-status] li > * { box-shadow: inset 6px 0 0 var(--st); }
+  h3[data-status] { color: var(--tx); }
+  [data-status=nSame] { --st: #2e9e62; --tx: #146c3c; }
+  [data-status=nDiff] { --st: #e5484d; --tx: #c11530; }
+  [data-status=nNone], [data-status=noref] { --st: #e0a100; --tx: #8a5a00; }
+  /* กล้องใช้ไม่ได้: ตอนกรอกการ์ดซ่อนกล่องแจ้ง ให้ปุ่มบันทึกยังอยู่ในจอ */
+  #vScan:has(#card:not([hidden])) :is(#camError, #camRetry) { display: none; }
+  /* หน้าสแกน + การ์ด: แป้นและปุ่มชิดล่างจอ พื้นที่ที่เหลือเป็นของกล้อง (แป้นจองที่ไว้ ช่องไม่กระโดดตอนแตะ) */
+  header { padding-top: calc(8px + env(safe-area-inset-top)); }
+  #camBox, body.sizing #camBox { height: clamp(200px, 36dvh, 300px); }
+  body:has(#vScan:not([hidden]) #card:not([hidden])) { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+  body:has(#vScan:not([hidden]) #card:not([hidden])) header { flex: none; }
+  body:has(#vScan:not([hidden]) #card:not([hidden])) main { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  #vScan:has(#card:not([hidden])) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #vScan #card:not([hidden]) { display: contents; }
+  #vScan:has(#card:not([hidden])) > * { flex: none; }
+  #vScan:has(#card:not([hidden])) > #camBox { flex: 1 1 0; height: auto; min-height: 96px; }
+  .item, body.sizing .item { height: auto; gap: 12px; padding: 4px 8px 4px 4px; }
+  .item .thumb, body.sizing .item .thumb { width: clamp(72px, 12dvh, 100px); height: clamp(72px, 12dvh, 100px); }
+  body.sizing .item .thumb { width: 56px; height: 56px; }
+  #cardName { font-size: 18px; max-height: 47px; }
+  body.sizing #cardName { font-size: 16px; max-height: 42px; }
+  #cardCode { font-size: 13px; }
+  body.sizing #cardCode { font-size: 11px; margin: 0; }
+  body.sizing .item { padding: 1px 8px 1px 4px; }
+  #copyText { width: 100%; font: 16px/1.4 ui-monospace, Menlo, monospace; white-space: pre; tab-size: 8; border: 1px solid #d9d0c3; border-radius: 10px; padding: 8px; -webkit-user-select: text; user-select: text; }
+  #pushOut ul.clash { max-height: 40vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; border-radius: 8px; padding: 6px 8px 6px 24px; }
+  #pushOut ul { list-style: disc; padding-left: 20px; margin: 4px 0; }
+  #manual ul { list-style: disc; padding-left: 20px; margin: 4px 0; }
+  #pin { width: 100%; font-size: 16px; }
+  #card #pad[hidden] { display: grid !important; visibility: hidden; }
+  #pad { grid-template-columns: repeat(4, 1fr); }   /* 3 แถว ประหยัดความสูงให้กล้อง/การ์ด */
+  #pad button { min-height: 46px; }
+  .sizes .box .prev + .note { top: 1px; bottom: auto; left: 4px; right: auto; font-size: 9px; }
+</style>
+</head>
+<body>
+<header>
+  <b id="title">นับสต๊อก Merchandise</b>
+  <button id="navScan" hidden>สแกน</button>
+  <button id="navSum" hidden>สรุป</button>
+  <button id="navBranch" hidden>สาขา</button>
+</header>
+<main>
+  <div id="storeWarn" class="warn" hidden>เบราว์เซอร์นี้บันทึกข้อมูลไม่ได้ ถ้ารีเฟรชยอดที่นับจะหาย</div>
+
+  <section id="vBranch">
+    <p>เลือกสาขาที่จะนับ</p>
+    <div id="branchList"></div>
+    <p class="note source"></p>
+  </section>
+
+  <section id="vScan" hidden>
+    <div id="msg" class="warn" role="alert" hidden></div>
+    <div id="camBox"><video id="video" playsinline muted autoplay></video><div id="aim"></div><p id="scanStatus"></p></div>
+    <div id="camError" class="warn" hidden></div>
+    <button id="camRetry" class="wide" hidden>ลองเปิดกล้องอีกครั้ง</button>
+
+    <div id="card" hidden>
+      <div class="item">
+        <div id="cardPic"></div>
+        <div><p id="cardName"></p><p id="cardCode" class="note"></p></div>
+      </div>
+      <div id="boxes" class="boxes"></div>
+      <div id="pad" hidden></div>
+      <div class="actions">
+        <button id="cancel">ยกเลิก</button>
+        <button id="save" class="primary" disabled>บันทึก แล้วสแกนต่อ</button>
+      </div>
+    </div>
+
+    <div id="finder">
+      <div class="oldDrafts"></div>
+      <p id="progress" class="note"></p>
+      <label class="btn wide">ถ่าย / เลือกรูปบาร์โค้ด<input id="file" type="file" accept="image/*" hidden></label>
+      <div id="openForm" hidden>
+        <input id="openPin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN ร้าน (กรอกครั้งเดียว)" maxlength="20">
+        <button id="openGo" type="button" class="wide">ดึงยอดเมื่อวานจากชีต</button>
+      </div>
+      <input id="search" type="search" placeholder="ค้นชื่อ หรือพิมพ์เลขบาร์โค้ด" autocomplete="off">
+      <ul id="results"></ul>
+      <p class="note source"></p>
+    </div>
+  </section>
+
+  <section id="vSum" hidden>
+    <div id="sent" class="warn" hidden></div>
+    <div class="oldDrafts"></div>
+    <h3 id="sumTitle"></h3>
+    <button id="backToday" class="wide" hidden>กลับไปรอบวันนี้</button>
+    <div class="stats">
+      <div>ตรง<b id="nSame">0</b></div>
+      <div>ต่าง<b id="nDiff">0</b></div>
+      <div>ยังไม่นับ<b id="nNone">0</b></div>
+    </div>
+    <input id="counter" type="text" placeholder="ชื่อคนนับ (บังคับ)" maxlength="40">
+    <button id="send" class="primary wide">ส่งยอดนับ</button>
+    <button id="csv" class="wide"></button>
+    <button id="csvLast" class="wide" hidden></button>
+    <div id="pushBox" hidden>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN ส่งลงชีต (กรอกครั้งเดียว)" maxlength="20">
+      <button id="push" class="primary wide">ส่งลงชีต</button>
+      <div id="pushOut" class="warn" hidden></div>
+    </div>
+    <div id="sheetBox" hidden>
+      <button id="copySheet" class="wide">คัดลอกไปวางในชีต</button>
+      <p class="note">ระวัง: ช่องว่างที่วางไม่ทำให้คงเหลือเป็น 0 แต่จะทับค่าที่กรอกไว้แล้ว · แถวกรอกมือให้กรอกทั้ง OutSide และ InSide (ไม่มีให้ใส่ 0) · เช็คว่าวางถูกคอลัมน์วันที่</p>
+      <div id="copyOut" class="warn" hidden>
+        <b id="copyState"></b>
+        <p id="copyHow"></p>
+        <textarea id="copyText" readonly rows="5" wrap="off" aria-label="ข้อความสำหรับวางในชีต"></textarea>
+        <button id="copyAll" type="button">เลือกทั้งหมด</button>
+      </div>
+      <div id="manual"></div>
+    </div>
+    <p class="note">"ส่งยอดนับ" = เก็บยอดของวันนั้นไว้ในเครื่องนี้ (ไม่เข้าชีต) · ส่งซ้ำวันเดียวกันได้ ยอดล่าสุดของแต่ละสินค้าจะถูกใช้</p>
+    <div id="lists"></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.9/dist/iife/reader/index.js" integrity="sha384-4bgR7L4gLLFj4JAqkIitb1UdvY6YljSWi2e40joYsNNWINRFTKQuWvMBMVIeFOgh" crossorigin="anonymous"></script>
+<script src="data.js"></script>
+<script src="config.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const ITEMS = window.DATA.items;
+const BRANCHES = window.DATA.branches;   // สาขามาจากข้อมูลที่ build ให้
+const branchInfo = () => BRANCHES.find(b => b.code === branch);
+let branch = null, state = null, view = "vBranch", current = null, currentDay = "", sumDay = "";
+let entries = {}, active = "";   // ยอดที่กำลังกรอก (key -> ข้อความ) และช่องที่แป้นลง
+let ignoreKey = "", ignoreUntil = 0;
+
+/* ---------- วันที่ / ที่เก็บ ---------- */
+const pad2 = n => String(n).padStart(2, "0");
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+const thDate = s => new Date(s + "T00:00:00").toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" });
+const APP_VERSION = "2026.12.31";
+const PUBLIC = !!window.DATA.public;   // ชุดเผยแพร่: ไม่มียอดในแอป
+const storeKey = b => "merchCount.v1." + b.toLowerCase();   // ตัวพิมพ์เล็ก = คีย์เดิม ข้อมูลเก่าไม่หาย
+const mb52Text = b => b.mb52Date ? `MB52 ทั้งสาขา ${thDate(b.mb52Date)}` : "ยังไม่มี";
+const sourceText = b => PUBLIC ? `${b.code}: ดึงจากชีตหลังใส่ PIN` : `${b.code} ${b.plant}: ` + (b.sheet ? `ชีต ${thDate(b.sheet.date)} (หน้าบ้าน) ที่ไม่มีใช้ ${mb52Text(b)}` : mb52Text(b));
+const show0 = qty => qty === null ? "ยังไม่มี" : qty;
+
+/* state = { drafts: { วันที่: {counts, name} } (ยังไม่ส่ง), rounds: [{day, rows}] (ส่งแล้ว วันละ 1 รอบ) } */
+function load(b) {
+  try {
+    const s = JSON.parse(localStorage.getItem(storeKey(b)));
+    if (s && Array.isArray(s.rounds)) {
+      s.drafts = s.drafts || {};
+      if (s.draft) s.drafts[s.draft.day] = s.draft;   // รูปแบบเก่า
+      delete s.draft;
+      return s;
+    }
+  } catch (e) { $("storeWarn").hidden = false; }
+  return { drafts: {}, rounds: [] };
+}
+function persist() {
+  try { localStorage.setItem(storeKey(branch), JSON.stringify(state)); }
+  catch (e) { $("storeWarn").hidden = false; }
+}
+/* จุดนับของสาขา · draft.counts[key] = { จุด: จำนวน } (ข้อมูลเก่าเป็นตัวเลขรวม) */
+const spots = () => branchInfo().spots;
+/* ยอดของวันนั้น: ค่าล่าสุดต่อจุด · counted = ผลรวม เมื่อกรอกครบทุกจุดเท่านั้น (ไม่งั้น null) */
+function record(day, key) {
+  const d = state.drafts[day] && state.drafts[day].counts[key];
+  const round = state.rounds.find(x => x.day === day);
+  const row = round && round.rows.find(x => x.key === key);
+  const sent = row && row.counted !== null ? row.counted : null;
+  if (typeof d === "number") return { counted: d, spots: {} };
+  const merged = { ...(row && row.spots), ...d };
+  const full = spots().every(p => p.key in merged);
+  return { counted: full ? spots().reduce((sum, p) => sum + merged[p.key], 0) : sent, spots: merged };
+}
+const countOf = (day, key) => record(day, key).counted;
+const partial = r => r.counted === null && Object.keys(r.spots).length > 0;
+const spotText = r => spots().filter(p => p.key in r.spots).map(p => `${p.label} ${r.spots[p.key]}`).join(" + ");
+const missingText = r => spots().filter(p => !(p.key in r.spots)).map(p => p.label).join(", ");
+const oldDays = () => Object.keys(state.drafts).filter(d => d < todayStr()).sort();
+
+/* "เมื่อวาน" = รอบที่ส่งล่าสุดของวันก่อนวันที่นับ > Balanced วันที่ 1 ในชีต (หน้าบ้าน) > MB52 ทั้งสาขา
+   รายการที่มียอดชีต: รอบที่นับก่อนวันเริ่มชีตไม่ใช้แล้ว (ชีตใหม่กว่า) · tag = ป้ายสั้นบนการ์ดเสื้อ */
+function previous(item, day) {
+  const live = state.live;   // Balanced ของวันนั้น ดึงสดจากชีต
+  if (live && live.day === day && item.art in live.values) return { qty: live.values[item.art], from: `ชีตสด Balanced ${thDate(live.sheetDate)}`, tag: "ชีต" };
+  const info = branchInfo(), open = item.open ? item.open[branch] : null;
+  const older = state.rounds.filter(r => r.day < day && (open === null || r.day >= info.sheet.date))
+    .sort((a, b) => b.day.localeCompare(a.day));
+  for (const r of older) {
+    const row = r.rows.find(x => x.key === item.key);
+    if (row && row.counted !== null) return { qty: row.counted, from: "นับ " + thDate(r.day), tag: "นับ" };
+  }
+  if (open !== null) return { qty: open, from: `ชีต ${thDate(info.sheet.date)} หน้าบ้าน`, tag: "ชีต" };
+  const stock = item.stock && branch in item.stock ? item.stock[branch] : null;
+  return info.mb52Date ? { qty: stock, from: mb52Text(info), tag: "MB52" } : { qty: stock, from: "ยังไม่มียอด", tag: "" };
+}
+const snapshot = day => ITEMS.map(item => {
+  const p = previous(item, day), draft = state.drafts[day], unsent = draft && item.key in draft.counts;
+  const round = state.rounds.find(x => x.day === day), sent = round && round.rows.find(x => x.key === item.key);
+  const rec = record(day, item.key);
+  return { key: item.key, art: item.art, ean: item.ean, name: item.name, size: item.size || "", prev: p.qty, from: p.from, counted: rec.counted, spots: rec.spots,
+    by: unsent ? draft.name || "" : sent ? sent.by : "", at: unsent ? "(ยังไม่ส่ง)" : sent ? sent.at : "" };
+});
+
+/* แถบรอบค้างข้ามวัน (แสดงทั้งหน้าสแกนและหน้าสรุป) */
+function renderOldDrafts() {
+  for (const box of document.querySelectorAll(".oldDrafts")) {
+    box.replaceChildren(...oldDays().map(day => {
+      const div = document.createElement("div"), text = document.createElement("div");
+      const open = document.createElement("button"), drop = document.createElement("button");
+      div.className = "warn";
+      text.textContent = `รอบนับของ ${thDate(day)} ยังไม่ได้ส่ง (${Object.keys(state.drafts[day].counts).length} รายการ) ยอดที่นับวันนี้แยกเป็นรอบใหม่`;
+      open.type = drop.type = "button";
+      open.textContent = "ดู / ส่งรอบค้าง";
+      open.onclick = () => openSummary(day);
+      drop.textContent = "ทิ้งรอบค้าง";
+      drop.onclick = () => {
+        if (!confirm(`ทิ้งยอดที่ยังไม่ส่งของ ${thDate(day)} ใช่ไหม`)) return;
+        delete state.drafts[day];
+        persist();
+        if (view === "vSum") openSummary(todayStr()); else renderFinder();
+      };
+      div.append(text, open, " ", drop);
+      return div;
+    }));
+  }
+}
+
+/* ---------- หน้าจอ ---------- */
+function show(name) {
+  view = name;
+  if (cancelAsk) cancelAsk();
+  for (const v of ["vBranch", "vScan", "vSum"]) $(v).hidden = v !== name;
+  $("title").textContent = branch ? `นับสต๊อก ${branch}` : "นับสต๊อก Merchandise";
+  const shown = branch ? [branchInfo()] : BRANCHES;
+  for (const p of document.querySelectorAll(".source"))
+    p.textContent = `ยอดตั้งต้น · ${shown.map(sourceText).join(" · ")}`;
+  $("navBranch").hidden = !branch || name === "vBranch";
+  $("navSum").hidden = !branch || name !== "vScan";
+  $("navScan").hidden = !branch || name !== "vSum";
+  window.scrollTo(0, 0);
+  if (name === "vScan") { closeCard(); startCamera(); } else stopCamera();
+}
+const alertMsg = text => { $("msg").textContent = text; $("msg").hidden = !text; };
+
+function closeCard() {
+  current = null;
+  document.body.classList.remove("sizing");
+  $("card").hidden = true;
+  $("finder").hidden = false;
+  renderFinder();
+}
+function renderFinder() {
+  showPinForm();
+  const day = todayStr(), n = ITEMS.filter(i => countOf(day, i.key) !== null).length;
+  const half = ITEMS.filter(i => partial(record(day, i.key))).length;
+  $("progress").textContent = `วันนี้ ${thDate(day)} นับแล้ว ${n} / ${ITEMS.length} รายการ` + (half ? ` · ยังไม่ครบจุด ${half}` : "");
+  renderOldDrafts();
+  renderResults();
+}
+function picture(item) {
+  const el = document.createElement(item.img ? "img" : "div");
+  el.className = "thumb";
+  if (item.img) { el.src = item.img; el.alt = ""; el.loading = "lazy"; }
+  else { el.className += " noimg"; el.textContent = "ไม่มีรูป"; }
+  return el;
+}
+
+function itemButton(item, extra, readOnly) {
+  const li = document.createElement("li"), b = document.createElement(readOnly ? "div" : "button");
+  if (readOnly) b.className = "row";
+  else { b.type = "button"; b.onclick = () => { if (view !== "vScan") show("vScan"); openCard(item, item.key); }; }
+  const s = document.createElement("span"), name = document.createElement("div"), sub = document.createElement("div");
+  name.textContent = item.name;
+  sub.className = "note";
+  sub.textContent = extra;
+  s.append(name, sub);
+  b.append(picture(item), s);
+  li.append(b);
+  return li;
+}
+
+function renderResults() {
+  const q = $("search").value.trim().toLowerCase();
+  const found = q ? ITEMS.filter(i => [i.name, i.ean, i.art, i.model].join(" ").toLowerCase().includes(q)) : [];
+  $("results").replaceChildren(...found.map(i => {
+    const r = record(todayStr(), i.key), c = r.counted;
+    return itemButton(i, [i.ean || "ไม่มีบาร์โค้ด", i.size && "ไซส์ " + i.size, c !== null && "นับแล้ว " + c, partial(r) && "ยังขาด " + missingText(r)].filter(Boolean).join(" · "));
+  }));
+  if (q && !found.length) {
+    const li = document.createElement("li");
+    li.className = "warn";
+    li.textContent = "ไม่พบสินค้านี้ในรายการ";
+    $("results").append(li);
+  }
+}
+
+/* ---------- จับคู่บาร์โค้ด (ตรงตัวเท่านั้น ไม่เดา) ---------- */
+function findByCode(raw) {
+  const code = String(raw).trim();
+  if (!code) return undefined;   // บางรายการไม่มี Article/รุ่น (ค่าว่าง) ห้ามจับคู่
+  const noZero = s => s.replace(/^0+/, "");   // UPC-A 12 หลัก = EAN-13 ที่ขึ้นต้น 0 (และ GTIN-14 ที่เติม 0)
+  return ITEMS.find(i => i.ean === code || i.art === code || i.model === code ||
+    (/^\d{11,14}$/.test(code) && noZero(i.ean) === noZero(code)));
+}
+function handleCode(code, fromCamera) {
+  const item = findByCode(code);
+  if (!item) {
+    logEvent("unknown_barcode", code);
+    alertMsg(`ไม่รู้จักบาร์โค้ด "${String(code).slice(0, 60)}" ไม่มีในรายการ ลองค้นชื่อสินค้าเอง`);
+    return;
+  }
+  // เพิ่งบันทึก/ยกเลิก และบาร์โค้ดเดิมยังอยู่หน้ากล้อง: ไม่เปิดซ้ำจนกว่าจะเอาออก
+  if (fromCamera && groupOf(item) === ignoreKey && Date.now() < ignoreUntil) { ignoreUntil = Date.now() + 1500; return; }
+  if (navigator.vibrate) navigator.vibrate(80);
+  // บาร์โค้ดที่ใช้ร่วมหลายไซส์ = ไม่ไฮไลต์ (ไม่เดาไซส์)
+  const sameEan = item.ean && ITEMS.filter(i => i.ean === item.ean).length > 1;
+  openCard(item, sameEan || (item.group && item.model === String(code).trim()) ? "" : item.key);
+}
+
+/* ---------- กล้อง + ตัวอ่านบาร์โค้ด (zxing-wasm) ---------- */
+let stream = null, camRun = 0, lastRead = "";
+const READ_OPTIONS = { formats: ["EAN13", "EAN8", "UPCA", "UPCE", "Code128", "QRCode"], tryHarder: true, maxNumberOfSymbols: 1 };
+const decoderFailed = "โหลดตัวอ่านบาร์โค้ดจาก CDN ไม่สำเร็จ (ตรวจอินเทอร์เน็ต)";
+let decoderReady = null;
+function loadDecoder() {
+  if (!window.ZXingWASM) return Promise.reject(new Error("no decoder"));
+  if (!decoderReady) decoderReady = ZXingWASM.prepareZXingModule({
+    overrides: { locateFile: (file, dir) => file.endsWith(".wasm") ? "https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.9/dist/reader/" + file : dir + file },
+    fireImmediately: true,
+  }).catch(err => { decoderReady = null; throw err; });
+  return decoderReady;
+}
+/* อ่านจากภาพ (วิดีโอ/รูป) เฉพาะส่วน sx,sy,sw,sh ที่ความละเอียดจริง (ย่อเมื่อกว้างเกิน max) */
+const canvas = document.createElement("canvas");
+/* สลับทีละเฟรม: เต็มความละเอียด (บาร์โค้ดเล็ก) / ย่อ (มี noise) / เร่งความคม (เบลอเล็กน้อย) / แสงน้อย
+   ห้ามเร่งความคมที่ความละเอียดเต็ม: ทดลองแล้วอ่านเลขผิดได้ */
+const PASSES = [{ max: 1600 }, { max: 600 }, { max: 540, sharpen: true }, { max: 1600, binarizer: "GlobalHistogram" }, { max: 400, binarizer: "GlobalHistogram" }];
+function sharpenRows(d) {   // unsharp mask แนวนอน
+  const { data, width, height } = d, src = data.slice(), r = 3;
+  for (let y = 0; y < height; y++) for (let x = r; x < width - r; x++) {
+    const i = (y * width + x) * 4, v = 3 * src[i + 1] - src[i + 1 - r * 4] - src[i + 1 + r * 4];
+    data[i] = data[i + 1] = data[i + 2] = v;
+  }
+  return d;
+}
+async function decode(source, sx, sy, sw, sh, { max, sharpen, ...extra }) {
+  const scale = Math.min(1, max / Math.max(sw, sh));
+  canvas.width = Math.round(sw * scale);
+  canvas.height = Math.round(sh * scale);
+  const g = canvas.getContext("2d", { willReadFrequently: true });
+  g.drawImage(source, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  const pixels = g.getImageData(0, 0, canvas.width, canvas.height);
+  const found = await ZXingWASM.readBarcodes(sharpen ? sharpenRows(pixels) : pixels, { ...READ_OPTIONS, ...extra });
+  const hit = found.find(r => r.isValid && r.text);
+  return hit ? hit.text : null;
+}
+function showStatus() {
+  const v = $("video");
+  $("scanStatus").textContent = (v.videoWidth ? `กล้อง ${v.videoWidth}×${v.videoHeight} · ` : "") +
+    (lastRead ? `อ่านได้ล่าสุด ${lastRead.slice(0, 24)} (${findByCode(lastRead) ? "รู้จัก" : "ไม่รู้จัก"})` : "ยังอ่านบาร์โค้ดไม่ได้");
+}
+/* อ่านเฉพาะส่วนที่เห็นในกรอบกล้อง (video เป็น object-fit: cover) */
+async function scanLoop(run) {
+  const v = $("video");
+  let frame = 0;
+  while (run === camRun) {
+    if (view === "vScan" && !current && v.videoWidth && v.clientWidth) {
+      const k = Math.max(v.clientWidth / v.videoWidth, v.clientHeight / v.videoHeight);
+      const sw = Math.min(v.videoWidth, v.clientWidth / k), sh = Math.min(v.videoHeight, v.clientHeight / k);
+      try {
+        const code = await decode(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, PASSES[frame++ % PASSES.length]);
+        if (run !== camRun) return;
+        const again = code !== null && code === lastRead;
+        if (code !== null) lastRead = code;
+        showStatus();
+        // มีการ์ดเปิดอยู่ = ไม่อ่านทับ · เลขที่ไม่รู้จักต้องอ่านได้ซ้ำก่อนจึงเตือน (กันอ่านเพี้ยนครั้งเดียว)
+        if (code !== null && !current && (findByCode(code) || again)) handleCode(code, true);
+      } catch (err) {
+        $("scanStatus").textContent = "ตัวอ่านบาร์โค้ดขัดข้อง รีเฟรชหน้านี้ หรือค้นชื่อสินค้าเอง";
+      }
+    }
+    await new Promise(done => setTimeout(done, 60));
+  }
+}
+function cameraReason(err) {
+  const s = String(err && err.name ? err.name + " " + err.message : err);
+  if (/NotAllowed|Permission|Security/i.test(s)) return "ไม่ได้รับอนุญาตให้ใช้กล้อง (เปิดสิทธิ์กล้องให้เว็บนี้ในตั้งค่าเบราว์เซอร์)";
+  if (/NotFound|DevicesNotFound|device not found|Overconstrained/i.test(s)) return "ไม่พบกล้องที่ใช้ได้ในเครื่องนี้";
+  if (/NotReadable|TrackStart|in use|Could not start/i.test(s)) return "กล้องถูกแอปอื่นใช้อยู่ ปิดแอปนั้นแล้วลองอีกครั้ง";
+  return "กล้องไม่ตอบสนอง ลองอีกครั้ง หรือรีเฟรชหน้านี้";
+}
+function cameraFailed(reason) {
+  $("camBox").hidden = true;
+  logEvent("error", "กล้อง: " + reason);
+  $("camError").textContent = `เปิดกล้องไม่ได้: ${reason} · ยังค้นชื่อ/บาร์โค้ดเองได้ด้านล่าง`;
+  $("camError").hidden = false;
+  $("camRetry").hidden = false;
+}
+/* camRun เปลี่ยนทุกครั้งที่เปิด/ปิด คำขอเก่าที่เพิ่งได้กล้องมาจะถูกปิดทิ้ง */
+async function startCamera() {
+  if (stream || view !== "vScan") return;
+  const run = ++camRun;
+  lastRead = "";
+  $("camError").hidden = $("camRetry").hidden = true;
+  $("camBox").hidden = false;
+  $("scanStatus").textContent = "กำลังเปิดกล้อง…";
+  if (!window.isSecureContext || !navigator.mediaDevices) return cameraFailed("หน้านี้ต้องเปิดผ่าน https หรือ 127.0.0.1 เท่านั้น");
+  let media;
+  try {
+    media = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+  } catch (err) {
+    if (run === camRun) cameraFailed(cameraReason(err));
+    return;
+  }
+  if (run !== camRun || view !== "vScan") return media.getTracks().forEach(t => t.stop());
+  stream = media;
+  const track = media.getVideoTracks()[0];
+  try {   // โฟกัสต่อเนื่อง ถ้าเครื่องรองรับ (iPhone ปรับเองอยู่แล้ว)
+    if (track.getCapabilities && (track.getCapabilities().focusMode || []).includes("continuous"))
+      await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+  } catch (e) { /* ไม่รองรับ */ }
+  if (run !== camRun) return;
+  const v = $("video");
+  v.srcObject = media;
+  v.play().catch(() => {});
+  try { await loadDecoder(); } catch (e) { logEvent("error", decoderFailed); if (run === camRun) $("scanStatus").textContent = decoderFailed; return; }
+  if (run === camRun) { showStatus(); scanLoop(run); }
+}
+function stopCamera() {
+  camRun++;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  $("video").srcObject = null;
+}
+/* สลับแอป/ล็อกจอแล้วกลับมา: เปิดกล้องใหม่ (iOS มักค้างภาพดำ) */
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopCamera(); else if (view === "vScan") startCamera();
+});
+
+$("file").onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  alertMsg("");
+  try { await loadDecoder(); } catch (err) { return alertMsg("โหลดตัวอ่านบาร์โค้ดไม่สำเร็จ ค้นชื่อสินค้าเองได้"); }
+  let code = null;
+  try {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.src = url;
+    try {
+      await img.decode();   // หมุนตาม EXIF ให้เอง
+      for (const pass of PASSES) {
+        code = await decode(img, 0, 0, img.naturalWidth, img.naturalHeight, { ...pass, max: pass.max === 1600 ? 2000 : pass.max });
+        if (code !== null) break;
+      }
+    } finally { URL.revokeObjectURL(url); }
+  } catch (err) { /* อ่านไม่ออก */ }
+  if (view !== "vScan") return;
+  if (code === null) alertMsg("อ่านบาร์โค้ดจากรูปไม่ได้ ถ่ายให้ชัดและเต็มแถบ หรือค้นชื่อเอง");
+  else { lastRead = code; showStatus(); handleCode(code, false); }
+};
+
+/* ---------- การ์ดสินค้า + แป้นตัวเลข ---------- */
+const groupOf = item => item.group || item.key;
+const members = item => ITEMS.filter(i => groupOf(i) === groupOf(item));
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+/* hit = key ของไซส์ที่สแกน/เลือกมา (ใช้ไฮไลต์) */
+function openCard(item, hit) {
+  current = item;
+  currentDay = todayStr();
+  entries = {};
+  active = "";
+  alertMsg("");
+  const list = members(item), sizes = list.length > 1;
+  $("cardPic").replaceChildren(picture(list.find(i => i.img) || item));
+  $("cardName").textContent = sizes ? item.groupName : item.name;
+  $("cardCode").textContent = sizes ? "กรอกเฉพาะไซส์ที่นับ ไซส์ที่เว้นว่าง = ไม่เปลี่ยน"
+    : `บาร์โค้ด ${item.ean || "-"} · ${item.art || "-"}`;
+  $("boxes").className = sizes ? "boxes sizes" : "boxes";
+  document.body.classList.toggle("sizing", sizes);
+
+  const points = spots(), single = points.length === 1;
+  const prevBox = i => {
+    const p = previous(i, currentDay), box = el("div", "box");
+    const num = el("span", p.qty === null ? "num prev none" : "num prev", show0(p.qty));
+    if (!sizes) box.append(el("span", "", "เมื่อวาน"), num, el("span", "note", p.from));
+    else box.append(num, el("span", "note", p.tag));
+    return box;
+  };
+  /* ช่องว่างเสมอ (ไม่เติมให้) · ค่าที่บันทึกไว้แล้วบอกเป็น "เดิม N" */
+  const spotBox = (i, p) => {
+    const saved = record(currentDay, i.key).spots[p.key], box = el("button", "box today");
+    box.type = "button";
+    box.dataset.key = i.key;
+    box.dataset.spot = p.key;
+    box.setAttribute("aria-label", `${i.size || ""} ${p.label}`);
+    if (!sizes) box.append(el("span", "", p.label));
+    box.append(el("span", "num"), el("span", "note", saved === undefined ? "" : `เดิม ${saved}`));
+    box.onclick = () => { active = `${i.key}|${p.key}`; $("pad").hidden = false; renderEntry(); $("save").scrollIntoView({ block: "nearest" }); };
+    return box;
+  };
+  const total = i => { const t = el("div", "total"); t.dataset.total = i.key; return t; };
+  if (sizes) {   // ตาราง: แถว = ไซส์
+    const row = cells => { const r = el("div", "row"); r.style.gridTemplateColumns = `28px repeat(${1 + points.length}, 1fr) 44px`; r.append(...cells); return r; };
+    $("boxes").replaceChildren(
+      row(["", "เมื่อวาน", ...points.map(p => p.label), "รวม"].map(t => el("small", "", t))),
+      ...list.map(i => { const r = row([el("b", "", i.size), prevBox(i), ...points.map(p => spotBox(i, p)), total(i)]); if (i.key === hit) r.classList.add("hit"); return r; }));
+    $("boxes").style.gridTemplateColumns = "";
+  } else {
+    $("boxes").replaceChildren(prevBox(item), ...points.map(p => spotBox(item, p)), ...(single ? [] : [total(item)]));
+    $("boxes").style.gridTemplateColumns = `repeat(${1 + points.length}, 1fr)`;
+  }
+  $("pad").hidden = true;
+  $("finder").hidden = true;
+  $("card").hidden = false;
+  renderEntry();
+  window.scrollTo(0, 0);
+}
+function renderEntry() {
+  for (const box of $("boxes").querySelectorAll("button.today")) {
+    const id = `${box.dataset.key}|${box.dataset.spot}`;
+    box.querySelector(".num").textContent = entries[id] || "";
+    box.classList.toggle("open", id === active && !$("pad").hidden);
+  }
+  for (const t of $("boxes").querySelectorAll("[data-total]")) {
+    const key = t.dataset.total, saved = record(currentDay, key), values = { ...saved.spots };
+    for (const p of spots()) { const v = entries[`${key}|${p.key}`]; if (v) values[p.key] = Number(v); }
+    const full = spots().every(p => p.key in values);
+    // ยังไม่ครบจุด: ยอดที่หน้าสรุปจะนับ = ยอดเดิมที่ไม่แยกจุด (ถ้ามี) · พิมพ์ทับยอดค้างส่งแบบเดิมแล้วยอดนั้นถูกแทน
+    const typed = spots().some(p => entries[`${key}|${p.key}`]);
+    const round = state.rounds.find(x => x.day === currentDay), row = round && round.rows.find(x => x.key === key);
+    const kept = !typed ? saved.counted : row && row.counted !== null ? row.counted : null;
+    const sum = full ? spots().reduce((n, p) => n + values[p.key], 0) : kept !== null ? kept : "–";
+    const sizes = current && members(current).length > 1;
+    t.textContent = sizes ? sum : full ? `รวม ${sum}` : kept !== null ? `รวม ${kept} (ยอดเดิม ไม่แยกจุด)` : Object.keys(values).length ? `ยังขาด ${missingText({ spots: values })}` : "รวม – (ไม่มีของให้กด 0)";
+  }
+  $("save").disabled = !Object.values(entries).some(v => v !== "");
+}
+for (const k of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "ล้าง", "0", "ลบ"]) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = k;
+  b.onclick = () => {
+    let v = entries[active] || "";
+    if (k === "ล้าง") v = "";
+    else if (k === "ลบ") v = v.slice(0, -1);
+    else if (v.length < 4) v = String(Number(v + k));
+    entries[active] = v;
+    renderEntry();
+  };
+  $("pad").append(b);
+}
+function done() {
+  ignoreKey = groupOf(current);
+  ignoreUntil = Date.now() + 2500;
+  closeCard();
+  window.scrollTo(0, 0);
+}
+$("save").onclick = () => {
+  const filled = Object.entries(entries).filter(([, v]) => v !== "");   // ช่องว่าง = ไม่แตะ ไม่ใช่ 0
+  if (!filled.length) return;
+  const draft = state.drafts[currentDay] || (state.drafts[currentDay] = { counts: {} });
+  for (const [id, v] of filled) {
+    const [key, spot] = id.split("|");
+    if (typeof draft.counts[key] !== "object") draft.counts[key] = {};
+    draft.counts[key][spot] = Number(v);
+  }
+  persist();
+  $("search").value = "";
+  done();
+};
+$("cancel").onclick = done;
+
+/* ---------- สรุป / ส่ง / CSV ---------- */
+function openSummary(day) {
+  if (cancelAsk) cancelAsk();
+  sumDay = day;
+  $("sent").hidden = true;
+  const draft = state.drafts[day], round = state.rounds.find(r => r.day === day);
+  $("counter").value = (draft && draft.name) || (round && round.name) || "";
+  if (view !== "vSum") show("vSum");
+  renderSummary();
+  window.scrollTo(0, 0);
+}
+function renderSummary() {
+  const rows = snapshot(sumDay), isToday = sumDay === todayStr();
+  $("sumTitle").textContent = isToday ? `รอบวันนี้ ${thDate(sumDay)}` : `รอบค้างของ ${thDate(sumDay)} (ไม่ใช่วันนี้)`;
+  $("backToday").hidden = isToday;
+  renderOldDrafts();
+  const groups = [
+    ["ต่าง", rows.filter(r => r.counted !== null && r.prev !== null && r.counted !== r.prev), "nDiff"],
+    ["นับแล้ว ไม่มียอดเทียบ", rows.filter(r => r.counted !== null && r.prev === null), ""],
+    ["ยังไม่นับ", rows.filter(r => r.counted === null), "nNone"],
+    ["ตรง", rows.filter(r => r.counted !== null && r.counted === r.prev), "nSame"],
+  ];
+  $("lists").replaceChildren();
+  for (const [label, list, id] of groups) {
+    if (id) $(id).textContent = list.length;
+    if (!list.length) continue;
+    const h = document.createElement("h3"), ul = document.createElement("ul");
+    h.textContent = `${label} (${list.length})`;
+    h.dataset.status = ul.dataset.status = id || "noref";   // ใช้ลงสีสถานะ
+    for (const r of list) {
+      const diff = r.prev === null || r.counted === r.prev ? "" : ` (${r.counted > r.prev ? "+" : ""}${r.counted - r.prev})`;
+      const by = spots().length > 1 && spots().every(p => p.key in r.spots) ? ` (${spotText(r)})` : "";
+      const text = (r.size ? `ไซส์ ${r.size} · ` : "") + `เมื่อวาน ${show0(r.prev)}` +
+        (r.counted !== null ? ` → นับได้ ${r.counted}${diff}${by}` : partial(r) ? ` · กรอกแล้ว ${spotText(r)} · ยังขาด ${missingText(r)}` : "");
+      ul.append(itemButton(ITEMS.find(i => i.key === r.key), text, !isToday));
+    }
+    $("lists").append(h, ul);
+  }
+  const last = state.rounds.map(r => r.day).sort().pop();
+  $("csv").textContent = `ดาวน์โหลด CSV ของ ${thDate(sumDay)}`;
+  $("csv").disabled = rows.every(r => r.counted === null && !partial(r));
+  $("csvLast").hidden = !last || last === sumDay;
+  if (last) $("csvLast").textContent = `ดาวน์โหลด CSV รอบที่ส่งล่าสุด (${thDate(last)})`;
+  $("send").disabled = !(state.drafts[sumDay] && Object.keys(state.drafts[sumDay].counts).length);
+  const sheet = branchInfo().sheet;
+  $("pushBox").hidden = !(sheet && sheetUrl);
+  $("pin").hidden = !!savedPin();
+  $("push").disabled = pushing || !Object.keys(countsFor(sumDay).counts).length;
+  if (pushDay !== `${branch} ${sumDay}`) $("pushOut").hidden = true;
+  $("sheetBox").hidden = !(sheet && sheet.copy);
+  $("copyOut").hidden = true;
+  $("manual").replaceChildren();
+  if (!sheet || !sheet.copy) return;
+  const d = sheetData(sumDay);
+  $("copySheet").disabled = !d.copied;
+  if (!d.copied && d.manual.length) showManual(d);   // ปุ่มกดไม่ได้ ก็ยังต้องเห็นว่าต้องกรอกอะไร
+}
+function showManual(d) {
+  const block = (title, items) => {
+    const list = el("ul");
+    list.append(...items.map(t => el("li", "", t)));
+    return [el("b", "", `${title} (${items.length})`), list];
+  };
+  $("manual").replaceChildren(...block("นับแล้วแต่ไม่ได้คัดลอก ต้องกรอกมือ", d.manual),
+    ...block("แถวที่แอปกรอกให้ไม่ได้ ต้องนับและกรอกในชีตเอง", d.unfilled));
+}
+
+/* ---------- คัดลอกไปวางในชีต ---------- */
+/* 1 บรรทัด = 1 แถวชีต · คอลัมน์ตาม sheet.cols (OutSide, InSide) · แถวมีหลายรหัส = รวมยอด ต้องนับครบทุกรหัส */
+function sheetData(day) {
+  const sheet = branchInfo().sheet, rows = snapshot(day), used = new Set(), blank = [], unfilled = [];
+  const full = r => r && r.counted !== null && sheet.cols.every(k => k in r.spots);
+  const lines = sheet.rows.map(s => {
+    const rs = s.arts.map(a => rows.find(x => x.art === a));
+    if (!rs.length || rs.includes(undefined)) unfilled.push(`แถว ${s.row} ${s.name}: ${rs.length ? "แอปไม่มีสินค้านี้" : "ชีตไม่มีรหัส"}`);
+    if (!rs.length || !rs.every(full)) { blank.push(s.row); return sheet.cols.map(() => "").join("\t"); }
+    rs.forEach(r => used.add(r.key));
+    return sheet.cols.map(k => rs.reduce((n, r) => n + r.spots[k], 0)).join("\t");
+  });
+  const manual = rows.filter(r => !used.has(r.key) && (r.counted !== null || partial(r))).map(r => {
+    const s = sheet.rows.find(x => r.art && x.arts.includes(r.art));
+    const why = partial(r) ? `ยังไม่ครบ ขาด ${missingText(r)}` : !s ? "ไม่มีแถวในชีต" :
+      !full(r) ? "ยอดเดิมไม่แยกจุด" : `แถว ${s.row} ยังนับไม่ครบทุกรหัสที่รวมกัน`;
+    return `${r.name}${r.size ? ` (ไซส์ ${r.size})` : ""}: ${r.counted !== null ? "รวม " + r.counted : ""}${spotText(r) ? ` [${spotText(r)}]` : ""} · ${why}`;
+  });
+  return { text: lines.join("\n"), copied: sheet.rows.length - blank.length, blank, manual, unfilled };
+}
+/* คอลัมน์ OutSide ของวันนั้นในชีต: วันที่ 1 = F แล้วเลื่อนวันละ 6 · วันนอกเดือนของชีต = "" */
+function outColumn(day) {
+  if (day.slice(0, 7) !== branchInfo().sheet.date.slice(0, 7)) return "";
+  let n = 6 * Number(day.slice(8)), name = "";
+  for (; n; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + (n - 1) % 26) + name;
+  return name;
+}
+/* 17,18,19,31 -> "17-19, 31" */
+const ranges = list => list.reduce((out, n) => {
+  const last = out[out.length - 1];
+  if (last && n === last[1] + 1) last[1] = n; else out.push([n, n]);
+  return out;
+}, []).map(([a, b]) => a === b ? a : `${a}-${b}`).join(", ");
+const selectCopyText = () => { const t = $("copyText"); t.focus(); t.select(); t.setSelectionRange(0, t.value.length); };
+$("copyAll").onclick = selectCopyText;
+$("copySheet").onclick = async () => {
+  const d = sheetData(sumDay), sheet = branchInfo().sheet;
+  const end = sheet.from + sheet.rows.length - 1, col = outColumn(sumDay);
+  $("copyText").value = d.text;
+  $("copyHow").textContent = (col ? `วางที่คอลัมน์ OutSide ของวันที่ ${thDate(sumDay)} แถว ${sheet.from} (ช่อง ${col}${sheet.from}) แท็บ Merchandise (${branch}) · `
+    : `วันที่นับ ${thDate(sumDay)} ไม่อยู่ในชีตเดือนที่เริ่ม ${thDate(sheet.date)} อย่าวางในชีตนั้น · `) +
+    `การวางครอบแถว ${sheet.from}-${end} ช่องว่างจะทับค่าเดิม แถวที่จะว่าง: ${ranges(d.blank) || "ไม่มี"}`;
+  showManual(d);
+  $("copyOut").hidden = false;
+  let ok = false;
+  try { await navigator.clipboard.writeText(d.text); ok = true; } catch (e) {   // สำรอง
+    selectCopyText();
+    try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+  }
+  $("copyState").textContent = ok ? `คัดลอกแล้ว ${d.copied} แถว` : "คัดลอกอัตโนมัติไม่ได้ กดค้างในกล่องข้างล่าง เลือกทั้งหมด แล้วคัดลอกเอง";
+  $("copyOut").scrollIntoView({ block: "nearest" });
+};
+/* ---------- ส่งลงชีต / ดึงยอดสด (Apps Script) ---------- */
+const sheetUrl = String((window.CONFIG && window.CONFIG.sheetUrl) || "").trim();
+const PIN_KEY = "merchCount.pin";
+let pinMemory = "", pushing = false, pushDay = "";
+const savedPin = () => { try { return localStorage.getItem(PIN_KEY) || pinMemory; } catch (e) { return pinMemory; } };
+function setPin(v) {
+  pinMemory = v;
+  try { v ? localStorage.setItem(PIN_KEY, v) : localStorage.removeItem(PIN_KEY); } catch (e) {}
+}
+/* เก็บของประจำเครื่อง · เขียนไม่ได้ก็จำในหน่วยความจำ */
+const memory = {};
+const keep = (k, v) => { memory[k] = v; try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+const kept = k => { try { return localStorage.getItem(k) || memory[k] || ""; } catch (e) { return memory[k] || ""; } };
+function deviceId() {
+  let id = kept("merchCount.device");
+  if (!id) {
+    id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+    keep("merchCount.device", id);
+  }
+  return id;
+}
+/* log pilot: error / บาร์โค้ดไม่รู้จัก / ส่งไม่สำเร็จ คิวไว้ส่งพร้อมคำขอถัดไป */
+const LOG_KEY = "merchCount.log";
+const queued = () => { try { const l = JSON.parse(kept(LOG_KEY) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+function logEvent(type, text) {
+  if (!sheetUrl) return;
+  const list = queued(), last = list[list.length - 1], t = String(text).slice(0, 200);
+  if (last && last.type === type && last.text === t) return;
+  keep(LOG_KEY, JSON.stringify(list.concat({ type, text: t, at: new Date().toLocaleString("sv-SE") }).slice(-50)));
+}
+window.addEventListener("error", e => logEvent("error", `${e.message} (บรรทัด ${e.lineno})`));
+window.addEventListener("unhandledrejection", e => logEvent("error", String(e.reason)));
+
+async function callSheet(body) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 90000);
+  const events = queued().slice(0, 30);
+  try {   // text/plain = ไม่มี preflight (Apps Script ตอบ OPTIONS ไม่ได้)
+    const res = await fetch(sheetUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, signal: stop.signal,
+      body: JSON.stringify({ ...body, device: deviceId(), token: kept("merchCount.token"), version: APP_VERSION, events }) });
+    let data;
+    try { data = JSON.parse(await res.text()); } catch (e) {   // หน้า HTML = ลิงก์ผิด หรือ deploy ไม่ได้เปิดให้ Anyone
+      return { ok: false, error: "bad_response", message: "ลิงก์หรือสิทธิ์ผิด (คำตอบไม่ได้มาจากสคริปต์) แจ้งหัวหน้า" };
+    }
+    if (data.error === "bad_pin") setPin("");
+    if (data.token) keep("merchCount.token", data.token);
+    if (data.logged && events.length) {
+      const sent = events.map(e => JSON.stringify(e));
+      keep(LOG_KEY, JSON.stringify(queued().filter(e => !sent.includes(JSON.stringify(e)))));
+    }
+    return data;
+  } finally { clearTimeout(timer); }
+}
+const netMessage = e => e && e.name === "AbortError" ? "ไม่ได้รับคำตอบใน 90 วินาที" :
+  navigator.onLine === false ? "ไม่มีอินเทอร์เน็ต" : "ติดต่อสคริปต์ไม่ได้ (เช็คเน็ต · ถ้าเน็ตปกติ ลิงก์หรือสิทธิ์ผิด แจ้งหัวหน้า)";
+/* รายการครบทุกแถวบนจอ (เลื่อนดูได้) แล้วจึงกดทับ */
+function askOverwrite(clash) {
+  return new Promise(done => {
+    const list = el("ul", "clash"), yes = el("button", "primary wide", `เขียนทับ ${clash.length} แถว`), no = el("button", "wide", "ไม่ทับ");
+    yes.type = no.type = "button";
+    yes.id = "overYes"; no.id = "overNo";
+    list.append(...clash.map(r => el("li", "", `แถว ${r.row} ${r.name}: ชีต ${pair(r.old)} -> แอป ${pair(r.new)}`)));
+    pushMessage(`ชีตมีค่าอยู่แล้วและต่างจากที่นับ ${clash.length} แถว ดูให้ครบก่อนกดทับ`);
+    $("pushOut").append(list, yes, no);
+    let settled = false;
+    const end = answer => { if (!settled) { settled = true; cancelAsk = null; done(answer); } };
+    cancelAsk = () => end(false);
+    yes.onclick = () => end(true);
+    no.onclick = () => end(false);
+    $("pushOut").scrollIntoView({ block: "nearest" });
+  });
+}
+let cancelAsk = null;
+/* เฉพาะรายการที่มี Article และกรอกครบ 2 จุด · ที่เหลือที่นับแล้วอยู่ใน manual */
+function countsFor(day) {
+  const counts = {}, manual = [];
+  for (const r of snapshot(day)) {
+    if (r.counted === null && !partial(r)) continue;
+    if (r.art && r.counted !== null && "out" in r.spots && "in" in r.spots) counts[r.art] = { out: r.spots.out, in: r.spots.in };
+    else manual.push(`${r.name}: ${!r.art ? "ไม่มี Article" : partial(r) ? "ยังไม่ครบ ขาด " + missingText(r) : "ยอดเดิมไม่แยกจุด"}`);
+  }
+  return { counts, manual };
+}
+function pushMessage(title, groups = []) {
+  const nodes = [el("b", "", title)];
+  for (const [head, items] of groups) {
+    if (!items.length) continue;
+    const list = el("ul");
+    list.append(...items.map(t => el("li", "", t)));
+    nodes.push(el("p", "", head), list);
+  }
+  $("pushOut").replaceChildren(...nodes);
+  $("pushOut").hidden = false;
+}
+const pair = v => `ด้านนอก ${v[0] === null ? "ว่าง" : v[0]} / ด้านใน ${v[1] === null ? "ว่าง" : v[1]}`;
+function showPushResult(res, localManual) {
+  const rows = res.rows, is = s => rows.filter(r => r.status === s);
+  const known = art => ITEMS.some(i => i.art === art), nameOf = art => (ITEMS.find(i => i.art === art) || { name: art }).name;
+  const why = r => r.reason === "no_code" ? "ชีตไม่มีรหัส" : r.reason === "duplicate" ? "รหัสซ้ำหลายแถว" :
+    !r.arts.every(known) ? "แอปไม่มีสินค้านี้" : r.reason === "partial_group" ? "ยังนับไม่ครบทุกรหัสที่รวมกัน" : "ยังไม่ได้นับ";
+  const idle = r => r.status === "skipped" && r.reason === "uncounted" && r.arts.every(known);
+  pushMessage(`${res.test ? "[โหมดทดสอบ] " : ""}เขียนแล้ว ${is("written").length} แถว · มีค่าตรงอยู่แล้ว ${is("same").length} แถว · ${res.sheet} วันที่ ${thDate(res.date)}`, [
+    ["ไม่ได้เขียน เพราะชีตมีค่าอื่นอยู่", is("conflict").map(r => `แถว ${r.row} ${r.name}: ชีต ${pair(r.old)} · แอป ${pair(r.new)}`)],
+    ["เขียนไม่ได้ (ช่องมีสูตรหรือถูกล็อก)", [...is("formula"), ...is("error")].map(r => `แถว ${r.row} ${r.name}`)],
+    ["ยังไม่ได้นับ จึงไม่ได้เขียน", rows.some(idle) ? [`แถว ${ranges(rows.filter(idle).map(r => r.row))}`] : []],
+    ["ต้องกรอกในชีตเอง", [...is("skipped").filter(r => !idle(r)).map(r => `แถว ${r.row} ${r.name}: ${why(r)}`), ...res.unmatched.map(a => `${nameOf(a)}: ไม่มีแถวในชีต`), ...localManual]],
+  ]);
+}
+$("push").onclick = async () => {
+  const pin = savedPin() || $("pin").value.trim(), day = sumDay, code = branch;
+  if (!pin) { pushDay = `${code} ${day}`; pushMessage("กรอก PIN ก่อน"); $("pin").focus(); return; }
+  const { counts, manual } = countsFor(day);
+  const body = { action: "send", pin, branch: code, date: day, counts, by: $("counter").value.trim() };
+  const here = () => branch === code && sumDay === day;
+  pushing = true;
+  pushDay = `${code} ${day}`;
+  $("push").disabled = true;
+  pushMessage("กำลังส่ง…");
+  try {
+    let res = await callSheet(body);
+    if (res.ok) {
+      setPin(pin);
+      $("pin").value = "";
+      const clash = res.rows.filter(r => r.status === "conflict");
+      if (clash.length && here() && await askOverwrite(clash)) {
+        pushMessage("กำลังส่ง…");
+        const written = res.rows.filter(r => r.status === "written").map(r => r.key);
+        res = await callSheet({ ...body, overwrite: Object.fromEntries(clash.map(r => [r.key, r.old])) });
+        if (res.ok) for (const r of res.rows) if (r.status === "same" && written.includes(r.key)) r.status = "written";
+      }
+    }
+    if (here()) {
+      if (res.ok) showPushResult(res, manual);
+      else pushMessage(`ส่งไม่สำเร็จ: ${res.message || res.error} · ยอดยังอยู่ในเครื่อง`);
+    }
+    if (!res.ok) logEvent("send_failed", `${code} ${day} ${res.error}`);
+    else if (day === todayStr()) fetchOpen();
+  } catch (e) {
+    logEvent("send_failed", `${code} ${day} ${netMessage(e)}`);
+    if (here()) pushMessage(`ส่งไม่ได้: ${netMessage(e)} · ยอดยังอยู่ในเครื่อง กดส่งซ้ำได้ ไม่เบิ้ล`);
+  }
+  pushing = false;
+  if (here() && view === "vSum") {
+    $("pin").hidden = !!savedPin();
+    $("push").disabled = false;
+  }
+};
+/* ดึง "เมื่อวาน" ของวันนี้จากชีต · ไม่ได้ = ใช้ยอดในแอปเหมือนเดิม */
+async function fetchOpen(typed) {
+  const code = branch, day = todayStr(), pin = typed || savedPin();
+  if (!sheetUrl || !pin || !code || !branchInfo().sheet) return;
+  const say = text => { if (typed) alertMsg(text); };
+  try {
+    const res = await callSheet({ action: "open", pin, branch: code, date: day });
+    if (!res.ok) { logEvent("send_failed", `open ${code} ${day} ${res.error}`); say(res.message || res.error); }
+    if (!res.ok || branch !== code) { showPinForm(); return; }
+    setPin(pin);
+    $("openPin").value = "";
+    showPinForm();
+    say("ดึงยอดเมื่อวานจากชีตแล้ว" + (res.test ? " (โหมดทดสอบ)" : ""));
+    state.live = { day, sheetDate: res.date, values: res.open };
+    persist();
+    if (view === "vScan" && !current) renderFinder(); else if (view === "vSum") renderSummary();
+  } catch (e) { say(netMessage(e)); }
+}
+/* ยังไม่มี PIN ในเครื่อง: ใส่ที่หน้าสแกนได้เลย จะได้เห็นยอดเมื่อวาน */
+function showPinForm() { $("openForm").hidden = !(sheetUrl && branch && branchInfo().sheet && !savedPin()); }
+$("openGo").onclick = () => { const v = $("openPin").value.trim(); if (v) fetchOpen(v); };
+function csvCell(v) {
+  if (v === null) return "";
+  let s = String(v);
+  if (typeof v !== "number" && /^\s*[=+\-@]|^[\t\r\n]/.test(s)) s = "'" + s;   // กันสูตรใน Excel
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+function download(day) {
+  const cols = spots().length > 1 ? [...spots()].reverse() : [];   // ชีตเรียง OutSide (F) ก่อน InSide (G)
+  const head = ["วันที่นับ", "เวลาส่ง", "รหัสสาขา", "Plant", "คนนับ", "Article", "Barcode", "สินค้า", "ไซส์", "ยอดเมื่อวาน", "ที่มายอดเมื่อวาน",
+    ...cols.map(p => `${p.col} (${p.label})`), cols.length ? "รวม" : "นับได้", "ผลต่าง", "สถานะ"];
+  const lines = snapshot(day).map(r => [day, r.at, branch, branchInfo().plant || "", r.by, r.art, r.ean, r.name, r.size, show0(r.prev), r.from, ...cols.map(p => p.key in r.spots ? r.spots[p.key] : null), r.counted,
+    r.counted === null || r.prev === null ? null : r.counted - r.prev,
+    partial(r) ? "ยังไม่ครบจุด" : r.counted === null ? "ยังไม่นับ" : r.prev === null ? "ไม่มียอดเทียบ" : r.counted === r.prev ? "ตรง" : "ต่าง"]);
+  const text = "\uFEFF" + [head, ...lines].map(l => l.map(csvCell).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+  a.download = `merch-count_${branch}_${day}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+$("csv").onclick = () => download(sumDay);
+$("csvLast").onclick = () => download(state.rounds.map(r => r.day).sort().pop());
+$("counter").oninput = () => {
+  $("counter").setCustomValidity("");
+  if (state.drafts[sumDay]) { state.drafts[sumDay].name = $("counter").value; persist(); }
+};
+$("send").onclick = () => {
+  const name = $("counter").value.trim(), day = sumDay;
+  if (!name) {
+    $("counter").setCustomValidity("กรุณาใส่ชื่อคนนับ");
+    $("counter").reportValidity();
+    $("sent").textContent = "กรุณาใส่ชื่อคนนับก่อนส่ง";
+    $("sent").hidden = false;
+    return;
+  }
+  state.drafts[day].name = name;
+  const rows = snapshot(day);
+  const missing = rows.filter(r => r.counted === null).length;
+  if (missing && !confirm(`ยังไม่นับ ${missing} รายการ ยืนยันส่งเลยไหม`)) return;
+  // รวมกับที่ส่งไปแล้วของวันเดียวกัน (countOf ให้ยอดล่าสุดชนะ)
+  const at = new Date().toLocaleString("sv-SE");
+  for (const r of rows) if (r.at === "(ยังไม่ส่ง)") r.at = at;
+  state.rounds = state.rounds.filter(r => r.day !== day).concat({ day, name, rows })
+    .sort((a, b) => a.day.localeCompare(b.day)).slice(-30);
+  delete state.drafts[day];
+  persist();
+  renderSummary();
+  $("sent").textContent = `ส่งยอดของ ${thDate(day)} แล้ว (เก็บในเครื่องนี้) โดย ${name} · ดาวน์โหลด CSV ได้ด้านล่าง`;
+  $("sent").hidden = false;
+  window.scrollTo(0, 0);
+};
+
+/* ---------- เริ่ม ---------- */
+function chooseBranch(code) {
+  branch = code;
+  state = load(branch);
+  $("search").value = "";
+  alertMsg("");
+  try { sessionStorage.setItem("merchBranch", branch); } catch (e) {}
+  show("vScan");
+  fetchOpen();
+}
+for (const info of BRANCHES) {
+  const b = el("button", "big", `${info.code} · ${info.name}` + (info.plant ? ` (${info.plant})` : ""));
+  b.type = "button";
+  b.dataset.branch = info.code;
+  b.onclick = () => chooseBranch(info.code);
+  $("branchList").append(b);
+}
+$("navBranch").onclick = () => { try { sessionStorage.removeItem("merchBranch"); } catch (e) {} branch = null; show("vBranch"); };
+$("navSum").onclick = () => openSummary(todayStr());
+$("backToday").onclick = () => openSummary(todayStr());
+$("navScan").onclick = () => show("vScan");
+$("camRetry").onclick = startCamera;
+$("search").oninput = renderResults;
+show("vBranch");
+try {
+  const saved = sessionStorage.getItem("merchBranch");   // รีเฟรชแล้วกลับสาขาเดิม
+  if (BRANCHES.some(b => b.code === saved)) chooseBranch(saved);
+} catch (e) {}
+</script>
+</body>
+</html>
