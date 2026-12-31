@@ -177,10 +177,6 @@
       <div class="oldDrafts"></div>
       <p id="progress" class="note"></p>
       <label class="btn wide">ถ่าย / เลือกรูปบาร์โค้ด<input id="file" type="file" accept="image/*" hidden></label>
-      <div id="openForm" hidden>
-        <input id="openPin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN ร้าน (กรอกครั้งเดียว)" maxlength="20">
-        <button id="openGo" type="button" class="wide">ดึงยอดเมื่อวานจากชีต</button>
-      </div>
       <input id="search" type="search" placeholder="ค้นชื่อ หรือพิมพ์เลขบาร์โค้ด" autocomplete="off">
       <ul id="results"></ul>
       <p class="note source"></p>
@@ -243,7 +239,7 @@ const APP_VERSION = "2026.12.31";
 const PUBLIC = !!window.DATA.public;   // ชุดเผยแพร่: ไม่มียอดในแอป
 const storeKey = b => "merchCount.v1." + b.toLowerCase();   // ตัวพิมพ์เล็ก = คีย์เดิม ข้อมูลเก่าไม่หาย
 const mb52Text = b => b.mb52Date ? `MB52 ทั้งสาขา ${thDate(b.mb52Date)}` : "ยังไม่มี";
-const sourceText = b => PUBLIC ? `${b.code}: ดึงจากชีตหลังใส่ PIN` : `${b.code} ${b.plant}: ` + (b.sheet ? `ชีต ${thDate(b.sheet.date)} (หน้าบ้าน) ที่ไม่มีใช้ ${mb52Text(b)}` : mb52Text(b));
+const sourceText = b => PUBLIC ? `${b.code}: ดึงจากชีตหลังส่งครั้งแรก` : `${b.code} ${b.plant}: ` + (b.sheet ? `ชีต ${thDate(b.sheet.date)} (หน้าบ้าน) ที่ไม่มีใช้ ${mb52Text(b)}` : mb52Text(b));
 const show0 = qty => qty === null ? "ยังไม่มี" : qty;
 
 /* state = { drafts: { วันที่: {counts, name} } (ยังไม่ส่ง), rounds: [{day, rows}] (ส่งแล้ว วันละ 1 รอบ) } */
@@ -355,7 +351,6 @@ function closeCard() {
   renderFinder();
 }
 function renderFinder() {
-  showPinForm();
   const day = todayStr(), n = ITEMS.filter(i => countOf(day, i.key) !== null).length;
   const half = ITEMS.filter(i => partial(record(day, i.key))).length;
   $("progress").textContent = `วันนี้ ${thDate(day)} นับแล้ว ${n} / ${ITEMS.length} รายการ` + (half ? ` · ยังไม่ครบจุด ${half}` : "");
@@ -911,7 +906,7 @@ function showPushResult(res, localManual) {
 }
 $("push").onclick = async () => {
   const pin = savedPin() || $("pin").value.trim(), day = sumDay, code = branch;
-  if (!pin) { pushDay = `${code} ${day}`; pushMessage("กรอก PIN ก่อน"); $("pin").focus(); return; }
+  if (!pin) { pushDay = `${code} ${day}`; pushMessage("กรอก PIN ก่อน"); $("pin").hidden = false; $("pin").focus(); return; }
   const { counts, manual } = countsFor(day);
   const body = { action: "send", pin, branch: code, date: day, counts, by: $("counter").value.trim() };
   const here = () => branch === code && sumDay === day;
@@ -949,26 +944,18 @@ $("push").onclick = async () => {
   }
 };
 /* ดึง "เมื่อวาน" ของวันนี้จากชีต · ไม่ได้ = ใช้ยอดในแอปเหมือนเดิม */
-async function fetchOpen(typed) {
-  const code = branch, day = todayStr(), pin = typed || savedPin();
+async function fetchOpen() {
+  const code = branch, day = todayStr(), pin = savedPin();
   if (!sheetUrl || !pin || !code || !branchInfo().sheet) return;
-  const say = text => { if (typed) alertMsg(text); };
   try {
     const res = await callSheet({ action: "open", pin, branch: code, date: day });
-    if (!res.ok) { logEvent("send_failed", `open ${code} ${day} ${res.error}`); say(res.message || res.error); }
-    if (!res.ok || branch !== code) { showPinForm(); return; }
-    setPin(pin);
-    $("openPin").value = "";
-    showPinForm();
-    say("ดึงยอดเมื่อวานจากชีตแล้ว" + (res.test ? " (โหมดทดสอบ)" : ""));
+    if (!res.ok) { logEvent("send_failed", `open ${code} ${day} ${res.error}`); }
+    if (!res.ok || branch !== code) return;
     state.live = { day, sheetDate: res.date, values: res.open };
     persist();
     if (view === "vScan" && !current) renderFinder(); else if (view === "vSum") renderSummary();
-  } catch (e) { say(netMessage(e)); }
+  } catch (e) { /* ดึงไม่ได้ = ใช้ยอดในแอป */ }
 }
-/* ยังไม่มี PIN ในเครื่อง: ใส่ที่หน้าสแกนได้เลย จะได้เห็นยอดเมื่อวาน */
-function showPinForm() { $("openForm").hidden = !(sheetUrl && branch && branchInfo().sheet && !savedPin()); }
-$("openGo").onclick = () => { const v = $("openPin").value.trim(); if (v) fetchOpen(v); };
 function csvCell(v) {
   if (v === null) return "";
   let s = String(v);
